@@ -1185,6 +1185,21 @@ class TestTempWorkspace:
         assert not ws_path.exists()
         assert "ws" not in repo.workspace_names()
 
+    def test_parents_default_to_the_parents_of_the_working_copy(self, repo: JJ) -> None:
+        self._commit(repo, "a.txt", "first")
+        self._commit(repo, "b.txt", "second")
+        with repo.temp_workspace("ws") as ws:
+            assert _commit_id(ws, "@-") == _commit_id(repo, "@-")
+
+    def test_starts_on_the_given_parents(self, repo: JJ) -> None:
+        self._commit(repo, "a.txt", "first")
+        repo.bookmark_set("base", "@-")
+        self._commit(repo, "b.txt", "second")
+        with repo.temp_workspace("ws", parents="base") as ws:
+            assert _commit_id(ws, "@-") == _commit_id(repo, "base")
+            assert (ws.cwd / "a.txt").exists()
+            assert not (ws.cwd / "b.txt").exists()
+
     def test_uses_given_workspace_name(self, repo: JJ) -> None:
         self._commit(repo, "a.txt", "initial")
         with repo.temp_workspace(f"{WORKSPACE_PREFIX}myjob"):

@@ -685,7 +685,11 @@ class JJ:
             self.workspace_forget(name)
 
     def _workspace_add(
-        self, name: str, path: Path, colocation: Colocation = Colocation.COLOCATED
+        self,
+        name: str,
+        path: Path,
+        colocation: Colocation = Colocation.COLOCATED,
+        parents: str = "@-",
     ) -> None:
         colocate = colocation is Colocation.COLOCATED and self.is_colocated()
         self._run(
@@ -693,6 +697,9 @@ class JJ:
             "add",
             "--name",
             name,
+            # jj 0.48 changed the default parents to the closest immutable ancestors.
+            "--revision",
+            parents,
             "--colocate" if colocate else "--no-colocate",
             str(path),
         )
@@ -713,9 +720,8 @@ class JJ:
         # reclaiming abandoned workspaces never sees this one unlocked.
         with (
             config_workspace_lock(self.cwd, name),
-            self.temp_workspace(name, Colocation.PLAIN) as workspace,
+            self.temp_workspace(name, Colocation.PLAIN, parents=revset) as workspace,
         ):
-            workspace.new(revset)
             yield workspace
 
     def forget_stale_config_workspaces(self) -> None:
@@ -738,13 +744,17 @@ class JJ:
 
     @contextlib.contextmanager
     def temp_workspace(
-        self, name: str, colocation: Colocation = Colocation.COLOCATED
+        self,
+        name: str,
+        colocation: Colocation = Colocation.COLOCATED,
+        parents: str = "@-",
     ) -> Generator["JJ"]:
         """Create a workspace named name in a temp directory, cleaning up on exit.
 
         Adds a jj workspace inside a fresh temp directory and yields a JJ bound
         to it. On exit the workspace is forgotten (jj also removes its git
-        worktree) and the temp directory removed. Teardown is best-effort: jj
+        worktree) and the temp directory removed. The working copy of the new
+        workspace starts on top of the revset parents. Teardown is best-effort: jj
         errors during cleanup are suppressed so they cannot mask the body's
         outcome.
         """
@@ -753,7 +763,7 @@ class JJ:
             workspace_path = tmp_root / "workspace"
             logger.debug("adding workspace %s at %s", name, workspace_path)
             self.update_stale_working_copy()
-            self._workspace_add(name, workspace_path, colocation)
+            self._workspace_add(name, workspace_path, colocation, parents)
             yield JJ(workspace_path)
         finally:
             logger.debug("cleaning up workspace %s", name)
