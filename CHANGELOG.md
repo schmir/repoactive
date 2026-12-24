@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.3 - unreleased
+## 0.5.3 - 2026-12-24
 
 - Support jj 0.48.0. jj 0.48 changed the default parents of a new workspace,
   so job workspaces started without the files of the current revision.
