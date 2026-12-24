@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.3 - unreleased
+
+- Support jj 0.48.0. jj 0.48 changed the default parents of a new workspace,
+  so job workspaces started without the files of the current revision.
+  repoactive now passes the parents explicitly. The minimum supported
+  version is still 0.46.0.
+- The Docker image now ships jj 0.48.0 and uv 0.14.0.
+
 ## 0.5.2 - 2026-11-05
 
 - New `rerun = "skip-unless-conflict"` mode. On a rerun it rebases the
